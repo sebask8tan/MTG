@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generador de Partidas Commander</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --panel-3: #0f172a;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #22c55e;
+      --accent-2: #3b82f6;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --border: #374151;
+      --active: #1d4ed8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #0b1120, #111827);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    h1, h2, h3 { margin-top: 0; }
+    h1 { font-size: 28px; margin-bottom: 10px; }
+
+    .subtitle {
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: rgba(17, 24, 39, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+
+    .grid-tournament {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    input, select, button, textarea {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+
+    input, select, textarea { width: 100%; }
+
+    button {
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+      font-weight: bold;
+    }
+
+    button:hover { opacity: 0.95; }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary { background: var(--accent); color: #062b14; border: none; }
+    .btn-secondary { background: var(--accent-2); color: white; border: none; }
+    .btn-danger { background: var(--danger); color: white; border: none; }
+    .btn-warning { background: var(--warning); color: #1f1300; border: none; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .player-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      max-height: 420px;
+      overflow: auto;
+    }
+
+    .player-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(31, 41, 55, 0.6);
+    }
+
+    .muted { color: var(--muted); }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      background: #1e3a8a;
+      color: #dbeafe;
+      margin-right: 8px;
+    }
+
+    .round-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: rgba(15, 23, 42, 0.7);
+      margin-bottom: 16px;
+    }
+
+    .table-card {
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 12px;
+      background: rgba(30, 41, 59, 0.6);
+    }
+
+    .table-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      min-width: 900px; /* evita que se achique demasiado */
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto; /* scroll horizontal */
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 9999;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-content {
+      width: min(1400px, 96vw);
+      max-height: 92vh;
+      overflow: auto;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .fullscreen-standings table {
+      min-width: 1100px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 8px;
+      text-align: left;
+      font-size: 14px;
+      vertical-align: middle;
+    }
+
+    th { background: rgba(31, 41, 55, 0.9); }
+
+    .status {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid var(--border);
+    }
+
+    .score-input { width: 90px; }
+    .winner-mark { color: #86efac; font-weight: bold; }
+    .loser-mark { color: #fca5a5; font-weight: bold; }
+    .draw-mark { color: #cbd5e1; font-weight: bold; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #bbf7d0;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .small-note {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-top: 10px;
+    }
+
+    .number-center { text-align: center; }
+
+    .main-tabs, .round-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .main-tabs {
+      margin-bottom: 16px;
+    }
+
+    .round-tabs {
+      margin-bottom: 14px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .tab-btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 14px;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: var(--active);
+      border-color: #2563eb;
+      color: white;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @media (max-width: 980px) {
+      .grid-2, .grid-tournament { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h1>Generador de Partidas Commander</h1>
+        <div class="subtitle">Administra jugadores, genera mesas aleatorias, registra resultados por ronda y calcula standings con desempates tipo Magic.</div>
+      </div>
+      <div class="pill" id="tournamentState">Torneo abierto</div>
+    </div>
+
+    <div class="main-tabs">
+      <button id="mainTabPlayers" class="tab-btn active" onclick="setMainTab('players')">Ingreso de jugadores</button>
+      <button id="mainTabTournament" class="tab-btn" onclick="setMainTab('tournament')">Gestión del torneo</button>
+    </div>
+
+    <div id="panelPlayers" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Ingreso de jugadores</h2>
+          <div class="row">
+            <input id="playerName" type="text" placeholder="Nombre del jugador" />
+          </div>
+          <div class="actions">
+            <button class="btn-primary" onclick="addPlayer()">Agregar jugador</button>
+            <button class="btn-secondary" onclick="addPlayersFromText()">Agregar varios</button>
+            <button class="btn-danger" onclick="resetTournament()">Reiniciar</button>
+          </div>
+
+          <div style="margin-top: 12px;">
+            <label for="bulkPlayers" class="muted">Pega varios nombres, uno por línea:</label>
+            <textarea id="bulkPlayers" rows="8" placeholder="Anto&#10;Matías&#10;Cris"></textarea>
+          </div>
+
+          <div class="status" id="playerSummary"></div>
+        </div>
+
+        <div class="card">
+          <h2>Jugadores inscritos</h2>
+          <div class="player-list" id="playerList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panelTournament" class="tab-panel">
+      <div class="grid-tournament">
+        <div>
+          <div class="card">
+            <h2>Gestión del torneo</h2>
+
+            <label for="tableSize">Tamaño máximo por mesa</label>
+            <select id="tableSize">
+              <option value="4" selected>4 jugadores</option>
+              <option value="3">3 jugadores</option>
+            </select>
+
+            <label for="pointsWin" style="margin-top: 12px; display:block;">Puntos por victoria de mesa</label>
+            <input id="pointsWin" type="number" value="3" min="0" step="1" />
+
+            <label for="pointsLoss" style="margin-top: 12px; display:block;">Puntos por derrota</label>
+            <input id="pointsLoss" type="number" value="0" min="0" step="1" />
+
+            <label for="pointsDraw" style="margin-top: 12px; display:block;">Puntos por empate de mesa</label>
+            <input id="pointsDraw" type="number" value="1" min="0" step="1" />
+
+            <div class="actions" style="margin-top: 14px; justify-content: space-between; align-items: center;">
+              <div></div>
+              <div style="display:flex; gap:10px;">
+                
+                <button class="btn-warning" onclick="finalizeTournament()">Finalizar torneo</button>
+                <button class="btn-danger" onclick="resetTournament()">Nuevo torneo</button>
+              </div>
+            </div>
+
+            <div class="status" id="roundSummary"></div>
+            <div class="small-note">
+              Ronda 1: aleatoria. Desde ronda 2: mesas por ranking.<br>
+              Desempates del standing: OMW% → GW% → OGW%.<br>
+              Si una mesa termina empatada sin ganador, cada jugador recibe 1 punto.<br>
+              Se usa piso mínimo de 33% para porcentajes de oponentes.
+            </div>
+          </div>
+
+          
+        </div>
+
+        <div class="card">
+          <h2>Rondas</h2>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+            <div id="roundTabs" class="round-tabs"></div>
+            <div style="display:flex; gap:8px;">
+              <button class="tab-btn" onclick="setRoundTab(-1)">Standings</button>
+              <button class="btn-primary" onclick="generateNextRound()">Generar nueva ronda</button>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+            <div id="roundTabs" class="round-tabs"></div>
+            <button class="btn-primary" onclick="generateNextRound()">Generar nueva ronda</button>
+          </div>
+          <div id="roundsContent"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="standingsModal" class="modal-overlay" onclick="closeStandingsModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h2 style="margin:0;">Standings del torneo</h2>
+          <div class="small-note">Vista ampliada para sacar captura o compartir el estado del torneo.</div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-warning" onclick="resetTournamentFromModal()">Nuevo torneo</button>
+          <button class="btn-danger" onclick="forceCloseStandingsModal()">Cerrar</button>
+        </div>
+      </div>
+      <div id="standingsModalContainer" class="fullscreen-standings"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'commander_tournament_state_v4';
+    const OPPONENT_FLOOR = 1 / 3;
+    const DEFAULT_PLAYERS = [
+      'Anto', 'Matías', 'Cris', 'Pulpo', 'Nico',
+      'Leandro', 'Marco', 'Hugo', 'Sergio', 'Seba'
+    ];
+
+    let state = {
+      players: [],
+      rounds: [],
+      finished: false,
+      nextPlayerId: 1,
+      ui: {
+        mainTab: 'players',
+        activeRoundTab: 0
+      }
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        seedDefaultPlayers();
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          state = parsed;
+          if (!state.ui) {
+            state.ui = { mainTab: 'players', activeRoundTab: 0 };
+          }
+        } else {
+          seedDefaultPlayers();
+        }
+      } catch (e) {
+        console.error('No se pudo cargar el estado', e);
+        seedDefaultPlayers();
+      }
+    }
+
+    function seedDefaultPlayers() {
+      state = {
+        players: DEFAULT_PLAYERS.map((name, index) => ({ id: index + 1, name })),
+        rounds: [],
+        finished: false,
+        nextPlayerId: DEFAULT_PLAYERS.length + 1,
+        ui: {
+          mainTab: 'players',
+          activeRoundTab: 0
+        }
+      };
+      saveState();
+    }
+
+    function persistAndRender() {
+      saveState();
+      renderAll();
+    }
+
+    function setMainTab(tab) {
+      state.ui.mainTab = tab;
+      saveState();
+      renderMainTabs();
+    }
+
+    function setRoundTab(index) {
+      state.ui.activeRoundTab = index;
+      saveState();
+      renderRounds();
+    }
+
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function sanitizeName(name) {
+      return name.trim().replace(/\s+/g, ' ');
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function percentage(value) {
+      return `${(value * 100).toFixed(2)}%`;
+    }
+
+    function addPlayer() {
+      if (state.finished) {
+        alert('El torneo ya fue finalizado. Reinicia para comenzar uno nuevo.');
+        return;
+      }
+
+      const input = document.getElementById('playerName');
+      const name = sanitizeName(input.value);
+
+      if (!name) {
+        alert('Ingresa un nombre válido.');
+        return;
+      }
+
+      if (state.players.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+        alert('Ese jugador ya está inscrito.');
+        return;
+      }
+
+      state.players.push({ id: state.nextPlayerId++, name });
+      input.value = '';
+      persistAndRender();
+    }
+
+    function addPlayersFromText() {
+      if (state.finished) {
+        alert('El torneo ya fue finalizado. Reinicia para comenzar uno nuevo.');
+        return;
+      }
+
+      const textarea = document.getElementById('bulkPlayers');
+      const names = textarea.value.split('\n').map(sanitizeName).filter(Boolean);
+
+      if (!names.length) {
+        alert('No hay nombres para agregar.');
+        return;
+      }
+
+      let added = 0;
+      for (const name of names) {
+        if (!state.players.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+          state.players.push({ id: state.nextPlayerId++, name });
+          added++;
+        }
+      }
+
+      textarea.value = '';
+      persistAndRender();
+      alert(`Se agregaron ${added} jugador(es).`);
+    }
+
+    function removePlayer(id) {
+      if (state.rounds.length > 0) {
+        alert('No puedes eliminar jugadores después de generar rondas. Reinicia el torneo si necesitas cambiar la base.');
+        return;
+      }
+
+      state.players = state.players.filter(p => p.id !== id);
+      persistAndRender();
+    }
+
+    function getTableSizes(playerCount, maxSize) {
+      if (playerCount < 3) throw new Error('Se necesitan al menos 3 jugadores para generar mesas.');
+      if (maxSize !== 3 && maxSize !== 4) throw new Error('El tamaño de mesa debe ser 3 o 4.');
+
+      let sizes = [];
+
+      if (maxSize === 4) {
+        const tablesOf4 = Math.floor(playerCount / 4);
+        const remainder = playerCount % 4;
+
+        if (remainder === 0) {
+          sizes = Array(tablesOf4).fill(4);
+        } else if (remainder === 3) {
+          sizes = [...Array(tablesOf4).fill(4), 3];
+        } else if (remainder === 2) {
+          if (tablesOf4 >= 1) sizes = [...Array(tablesOf4 - 1).fill(4), 3, 3];
+          else throw new Error('Con esta cantidad de jugadores no se pueden formar mesas válidas de 3 o 4.');
+        } else if (remainder === 1) {
+          if (tablesOf4 >= 2) sizes = [...Array(tablesOf4 - 2).fill(4), 3, 3, 3];
+          else throw new Error('Con esta cantidad de jugadores no se pueden formar mesas válidas de 3 o 4.');
+        }
+      } else {
+        if (playerCount % 3 !== 0) throw new Error('Para mesas de 3 jugadores, la cantidad total debe ser múltiplo de 3.');
+        sizes = Array(playerCount / 3).fill(3);
+      }
+
+      return sizes;
+    }
+
+    function buildTablesFromOrderedPlayers(orderedPlayers, maxSize) {
+      const sizes = getTableSizes(orderedPlayers.length, maxSize);
+      const tables = [];
+      let index = 0;
+
+      for (const size of sizes) {
+        const tablePlayers = orderedPlayers.slice(index, index + size);
+        index += size;
+        tables.push({
+          players: tablePlayers.map(p => ({
+            playerId: p.id,
+            playerName: p.name,
+            score: '',
+            result: ''
+          })),
+          saved: false
+        });
+      }
+
+      return tables;
+    }
+
+    function generateTables(players, maxSize) {
+      return buildTablesFromOrderedPlayers(shuffle(players), maxSize);
+    }
+
+    function generateRankedTables(players, maxSize) {
+      const standings = getPlayerStats();
+      const rankingMap = new Map(standings.map(s => [s.playerId, s]));
+
+      const orderedPlayers = players.slice().sort((a, b) => {
+        const sa = rankingMap.get(a.id);
+        const sb = rankingMap.get(b.id);
+        if (!sa && !sb) return a.name.localeCompare(b.name, 'es');
+        if (!sa) return 1;
+        if (!sb) return -1;
+
+        if (sb.matchPoints !== sa.matchPoints) return sb.matchPoints - sa.matchPoints;
+        if (sb.omw !== sa.omw) return sb.omw - sa.omw;
+        if (sb.gwRaw !== sa.gwRaw) return sb.gwRaw - sa.gwRaw;
+        if (sb.ogw !== sa.ogw) return sb.ogw - sa.ogw;
+        return sa.name.localeCompare(sb.name, 'es');
+      });
+
+      return buildTablesFromOrderedPlayers(orderedPlayers, maxSize);
+    }
+
+    function generateNextRound() {
+      if (state.finished) {
+        alert('El torneo ya fue finalizado.');
+        return;
+      }
+
+      if (state.players.length < 3) {
+        alert('Necesitas al menos 3 jugadores inscritos.');
+        return;
+      }
+
+      const lastRound = state.rounds[state.rounds.length - 1];
+      if (lastRound && !lastRound.completed) {
+        alert('Debes guardar los resultados de la ronda actual antes de generar otra.');
+        return;
+      }
+
+      const maxSize = Number(document.getElementById('tableSize').value);
+
+      try {
+        const tables = state.rounds.length === 0
+          ? generateTables(state.players, maxSize)
+          : generateRankedTables(state.players, maxSize);
+        state.rounds.push({
+          number: state.rounds.length + 1,
+          tables,
+          completed: false
+        });
+        state.ui.mainTab = 'tournament';
+        state.ui.activeRoundTab = state.rounds.length - 1;
+        persistAndRender();
+      } catch (error) {
+        alert(error.message);
+      }
+    }
+
+    function updateScore(roundIndex, tableIndex, playerId, value) {
+      const round = state.rounds[roundIndex];
+      const table = round.tables[tableIndex];
+      const player = table.players.find(p => p.playerId === playerId);
+      if (player) {
+        player.score = value;
+        saveState();
+        renderStandings();
+      }
+    }
+    }
+
+    function saveTableResults(roundIndex, tableIndex) {
+      const round = state.rounds[roundIndex];
+      const table = round.tables[tableIndex];
+
+      const parsedScores = table.players.map(p => ({
+        ...p,
+        numericScore: Number(p.score)
+      }));
+
+      if (parsedScores.some(p => Number.isNaN(p.numericScore))) {
+        alert('Todos los jugadores de la mesa deben tener un puntaje numérico.');
+        return;
+      }
+
+      const maxScore = Math.max(...parsedScores.map(p => p.numericScore));
+      const winners = parsedScores.filter(p => p.numericScore === maxScore);
+
+      if (winners.length === table.players.length) {
+        table.players.forEach(p => { p.result = 'draw'; });
+      } else if (winners.length === 1) {
+        const winnerId = winners[0].playerId;
+        table.players.forEach(p => {
+          p.result = p.playerId === winnerId ? 'win' : 'loss';
+        });
+      } else {
+        alert('Si hay empate en el puntaje más alto, debe ser empate total de mesa o un único ganador.');
+        return;
+      }
+
+      table.saved = true;
+      round.completed = round.tables.every(t => t.saved);
+      persistAndRender();
+    }
+
+    function editClosedTable(roundIndex, tableIndex) {
+      if (state.finished) {
+        alert('El torneo ya fue finalizado.');
+        return;
+      }
+
+      const round = state.rounds[roundIndex];
+      const table = round.tables[tableIndex];
+
+      table.saved = false;
+      table.players.forEach(player => {
+        player.result = '';
+      });
+
+      round.completed = round.tables.every(t => t.saved);
+      persistAndRender();
+    }
+
+    function closeTableAsDraw(roundIndex, tableIndex) {
+      const round = state.rounds[roundIndex];
+      const table = round.tables[tableIndex];
+
+      table.players.forEach(player => {
+        player.result = 'draw';
+        player.score = 1;
+      });
+
+      table.saved = true;
+      round.completed = round.tables.every(t => t.saved);
+      persistAndRender();
+    }
+
+    function getConfiguredMatchPoints() {
+      const winPoints = Number(document.getElementById('pointsWin')?.value ?? 3);
+      const lossPoints = Number(document.getElementById('pointsLoss')?.value ?? 0);
+      const drawPoints = Number(document.getElementById('pointsDraw')?.value ?? 1);
+      return { winPoints, lossPoints, drawPoints };
+    }
+
+    function buildPlayerStatsBase() {
+      const map = new Map();
+      state.players.forEach(player => {
+        map.set(player.id, {
+          playerId: player.id,
+          name: player.name,
+          matchPoints: 0,
+          matchesPlayed: 0,
+          wins: 0,
+          losses: 0,
+          draws: 0,
+          gamePointsWon: 0,
+          gamePointsPlayed: 0,
+          opponents: []
+        });
+      });
+      return map;
+    }
+
+    function getPlayerStats() {
+      const statsMap = buildPlayerStatsBase();
+      const { winPoints, lossPoints, drawPoints } = getConfiguredMatchPoints();
+
+      state.rounds.forEach(round => {
+        round.tables.forEach(table => {
+          const tablePlayerIds = table.players.map(p => p.playerId);
+          const numericScores = table.players.map(p => Number(p.score)).filter(v => !Number.isNaN(v));
+          const tableTotalScore = numericScores.length === table.players.length
+            ? numericScores.reduce((a, b) => a + b, 0)
+            : null;
+
+          table.players.forEach(player => {
+            const stats = statsMap.get(player.playerId);
+            if (!stats) return;
+
+            if (player.result === 'win' || player.result === 'loss' || player.result === 'draw') {
+              stats.matchesPlayed += 1;
+            }
+
+            const score = Number(player.score);
+            if (!Number.isNaN(score)) stats.gamePointsWon += score;
+            if (tableTotalScore !== null) stats.gamePointsPlayed += tableTotalScore;
+
+            if (player.result === 'win') {
+              stats.wins += 1;
+              stats.matchPoints += winPoints;
+            } else if (player.result === 'loss') {
+              stats.losses += 1;
+              stats.matchPoints += lossPoints;
+            } else if (player.result === 'draw') {
+              stats.draws += 1;
+              stats.matchPoints += drawPoints;
+            }
+
+            const opponentIds = tablePlayerIds.filter(id => id !== player.playerId);
+            stats.opponents.push(...opponentIds);
+          });
+        });
+      });
+
+      const statsArray = Array.from(statsMap.values()).map(stats => {
+        const provisionalPlayed = stats.matchesPlayed + (stats.gamePointsPlayed > 0 && stats.matchesPlayed === 0 ? 1 : 0);
+        const mwpRaw = provisionalPlayed > 0 ? (stats.wins + (stats.draws * 0.5)) / provisionalPlayed : 0;
+        const gwRaw = stats.gamePointsPlayed > 0 ? stats.gamePointsWon / stats.gamePointsPlayed : 0;
+        return { ...stats, mwpRaw, gwRaw, omw: 0, ogw: 0 };
+      });
+
+      const quickMap = new Map(statsArray.map(s => [s.playerId, s]));
+
+      statsArray.forEach(stats => {
+        const uniqueOpponents = [...new Set(stats.opponents)];
+
+        if (uniqueOpponents.length === 0) {
+          stats.omw = 0;
+          stats.ogw = 0;
+          return;
+        }
+
+        const omwValues = uniqueOpponents.map(opponentId => {
+          const opponent = quickMap.get(opponentId);
+          return Math.max(opponent ? opponent.mwpRaw : 0, OPPONENT_FLOOR);
+        });
+
+        const ogwValues = uniqueOpponents.map(opponentId => {
+          const opponent = quickMap.get(opponentId);
+          return Math.max(opponent ? opponent.gwRaw : 0, OPPONENT_FLOOR);
+        });
+
+        stats.omw = omwValues.reduce((a, b) => a + b, 0) / omwValues.length;
+        stats.ogw = ogwValues.reduce((a, b) => a + b, 0) / ogwValues.length;
+      });
+
+      statsArray.sort((a, b) => {
+        if (b.matchPoints !== a.matchPoints) return b.matchPoints - a.matchPoints;
+        if (b.omw !== a.omw) return b.omw - a.omw;
+        if (b.gwRaw !== a.gwRaw) return b.gwRaw - a.gwRaw;
+        if (b.ogw !== a.ogw) return b.ogw - a.ogw;
+        return a.name.localeCompare(b.name, 'es');
+      });
+
+      return statsArray;
+    }
+
+    function finalizeTournament() {
+      if (state.rounds.length === 0) {
+        alert('No hay rondas para finalizar.');
+        return;
+      }
+
+      const incompleteRound = state.rounds.find(r => !r.completed);
+      if (incompleteRound) {
+        alert(`La ronda ${incompleteRound.number} aún no está completa.`);
+        return;
+      }
+
+      state.finished = true;
+      persistAndRender();
+      alert('Torneo finalizado correctamente.');
+    }
+
+    function resetTournamentFromModal() {
+      forceCloseStandingsModal();
+      resetTournament();
+    }
+
+    function resetTournament() {
+      const ok = confirm('¿Seguro que quieres reiniciar todo el torneo? Se borrarán jugadores, rondas y resultados.');
+      if (!ok) return;
+      seedDefaultPlayers();
+      renderAll();
+    }
+
+    function renderMainTabs() {
+      const playersBtn = document.getElementById('mainTabPlayers');
+      const tournamentBtn = document.getElementById('mainTabTournament');
+      const playersPanel = document.getElementById('panelPlayers');
+      const tournamentPanel = document.getElementById('panelTournament');
+
+      const isPlayers = state.ui.mainTab === 'players';
+      playersBtn.classList.toggle('active', isPlayers);
+      tournamentBtn.classList.toggle('active', !isPlayers);
+      playersPanel.classList.toggle('active', isPlayers);
+      tournamentPanel.classList.toggle('active', !isPlayers);
+    }
+
+    function renderPlayers() {
+      const list = document.getElementById('playerList');
+      const summary = document.getElementById('playerSummary');
+
+      summary.innerHTML = `
+        <div><span class="badge">Inscritos</span>${state.players.length}</div>
+        <div style="margin-top:8px;" class="muted">Se cargan 10 jugadores por defecto para pruebas.</div>
+      `;
+
+      if (!state.players.length) {
+        list.innerHTML = '<div class="muted">No hay jugadores inscritos.</div>';
+        return;
+      }
+
+      list.innerHTML = state.players
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name, 'es'))
+        .map(player => `
+          <div class="player-item">
+            <span>${escapeHtml(player.name)}</span>
+            <button class="btn-danger" onclick="removePlayer(${player.id})">Quitar</button>
+          </div>
+        `)
+        .join('');
+    }
+
+    function renderRounds() {
+      const tabs = document.getElementById('roundTabs');
+      const content = document.getElementById('roundsContent');
+      const summary = document.getElementById('roundSummary');
+
+      summary.innerHTML = `
+        <div><span class="badge">Rondas creadas</span>${state.rounds.length}</div>
+        <div style="margin-top:8px;"><span class="badge">Estado</span>${state.finished ? 'Finalizado' : 'En curso'}</div>
+      `;
+
+      if (state.ui.activeRoundTab === -1) {
+        tabs.innerHTML = state.rounds.map((round, index) => `
+          <button class="tab-btn ${index === state.ui.activeRoundTab ? 'active' : ''}" onclick="setRoundTab(${index})">
+            Ronda ${round.number} ${round.completed ? '✅' : '⏳'}
+          </button>
+        `).join('');
+        content.innerHTML = getStandingsHtml();
+        return;
+      }
+
+      if (!state.rounds.length) {
+        tabs.innerHTML = '';
+        content.innerHTML = '<div class="muted">Aún no hay rondas generadas.</div>';
+        return;
+      }
+
+      if (state.ui.activeRoundTab < 0 || state.ui.activeRoundTab >= state.rounds.length) {
+        state.ui.activeRoundTab = state.rounds.length - 1;
+      }
+
+      tabs.innerHTML = state.rounds.map((round, index) => `
+        <button class="tab-btn ${index === state.ui.activeRoundTab ? 'active' : ''}" onclick="setRoundTab(${index})">
+          Ronda ${round.number} ${round.completed ? '✅' : '⏳'}
+        </button>
+      `).join('');
+
+      const round = state.rounds[state.ui.activeRoundTab];
+      content.innerHTML = `
+        <div class="round-card">
+          <h3>Ronda ${round.number}</h3>
+          ${round.tables.map((table, tableIndex) => `
+            <div class="table-card">
+              <div class="table-card-header">
+                <strong>Mesa ${tableIndex + 1}</strong>
+                <button
+                  class="btn-warning"
+                  onclick="closeTableAsDraw(${state.ui.activeRoundTab}, ${tableIndex})"
+                  ${table.saved || state.finished ? 'disabled' : ''}
+                >Cerrar con empate</button>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Jugador</th>
+                    <th>Puntaje de juego</th>
+                    <th>Resultado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${table.players.map(player => `
+                    <tr>
+                      <td>${escapeHtml(player.playerName)}</td>
+                      <td>
+                        <input
+                          class="score-input"
+                          type="number"
+                          value="${player.score}"
+                          ${table.saved || state.finished ? 'disabled' : ''}
+                          onchange="updateScore(${state.ui.activeRoundTab}, ${tableIndex}, ${player.playerId}, this.value)"
+                        />
+                      </td>
+                      <td>
+                        ${player.result === 'win'
+                          ? '<span class="winner-mark">Ganó</span>'
+                          : player.result === 'loss'
+                            ? '<span class="loser-mark">Perdió</span>'
+                            : player.result === 'draw'
+                              ? '<span class="draw-mark">Empató</span>'
+                              : '<span class="muted">Pendiente</span>'}
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+              <div class="actions">
+                <button
+                  class="btn-secondary"
+                  onclick="saveTableResults(${state.ui.activeRoundTab}, ${tableIndex})"
+                  ${table.saved || state.finished ? 'disabled' : ''}
+                >Guardar resultados de mesa</button>
+                <button
+                  class="btn-warning"
+                  onclick="editClosedTable(${state.ui.activeRoundTab}, ${tableIndex})"
+                  ${!table.saved || state.finished ? 'disabled' : ''}
+                >Editar resultados</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function getStandingsHtml() {
+      const stats = getPlayerStats();
+
+      if (!state.players.length) {
+        return '<div class="muted">Los standings aparecerán cuando existan jugadores inscritos.</div>';
+      }
+
+      return `
+        <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Jugador</th>
+              <th class="number-center">Puntos</th>
+              <th class="number-center">Mesas</th>
+              <th class="number-center">G</th>
+              <th class="number-center">P</th>
+              <th class="number-center">E</th>
+              <th class="number-center">OMW%</th>
+              <th class="number-center">GW%</th>
+              <th class="number-center">OGW%</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${stats.map((player, index) => `
+              <tr>
+                <td>${index + 1}</td>
+                <td>${escapeHtml(player.name)}</td>
+                <td class="number-center">${player.matchPoints}</td>
+                <td class="number-center">${player.matchesPlayed}</td>
+                <td class="number-center">${player.wins}</td>
+                <td class="number-center">${player.losses}</td>
+                <td class="number-center">${player.draws}</td>
+                <td class="number-center">${percentage(player.omw)}</td>
+                <td class="number-center">${percentage(player.gwRaw)}</td>
+                <td class="number-center">${percentage(player.ogw)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        </div>
+        <div class="small-note">
+          Orden del standing: puntos del torneo, luego OMW%, luego GW% y finalmente OGW%.
+        </div>
+      `;
+    }
+
+    function renderStandings() {
+      const container = document.getElementById('standingsContainer');
+      const modalContainer = document.getElementById('standingsModalContainer');
+      const html = getStandingsHtml();
+      container.innerHTML = html;
+      if (modalContainer) modalContainer.innerHTML = html;
+    }
+
+    function openStandingsModal() {
+      const modal = document.getElementById('standingsModal');
+      modal.classList.add('open');
+    }
+
+    function forceCloseStandingsModal() {
+      const modal = document.getElementById('standingsModal');
+      modal.classList.remove('open');
+    }
+
+    function closeStandingsModal(event) {
+      if (event.target.id === 'standingsModal') {
+        forceCloseStandingsModal();
+      }
+    }
+
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape') {
+        forceCloseStandingsModal();
+      }
+    });
+
+    function renderTournamentState() {
+      const el = document.getElementById('tournamentState');
+      el.textContent = state.finished ? 'Torneo finalizado' : 'Torneo abierto';
+      el.style.background = state.finished ? 'rgba(245, 158, 11, 0.15)' : 'rgba(34, 197, 94, 0.15)';
+      el.style.borderColor = state.finished ? 'rgba(245, 158, 11, 0.35)' : 'rgba(34, 197, 94, 0.35)';
+      el.style.color = state.finished ? '#fde68a' : '#bbf7d0';
+    }
+
+    function renderAll() {
+      renderMainTabs();
+      renderPlayers();
+      renderRounds();
+      renderStandings();
+      renderTournamentState();
+    }
+
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
